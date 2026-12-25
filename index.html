@@ -4618,5 +4618,70 @@
   })();
 })();
 </script>
+<style>
+  #rotate-screen {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: #0f172a; color: #fff; text-align: center; padding: 24px;
+    flex-direction: column; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 700;
+  }
+  @media (orientation: portrait) and (pointer: coarse) {
+    #rotate-screen { display: flex; }
+  }
+  /* Keep joystick and buttons visible in landscape */
+  @media (pointer: coarse) {
+    #mobile-controls { display: flex !important; }
+  }
+  /* Fit the title screen on short screens */
+  @media (orientation: landscape) and (max-height: 500px) {
+    #title-screen { overflow-y: auto; justify-content: flex-start; padding: 8px; }
+    #title-screen .logo-3d { font-size: 40px; margin: 0; }
+    #title-screen p { display: none; }
+    #play-btn, #title-shop-btn, #title-levels-btn { height: 48px; font-size: 20px; }
+  }
+</style>
+
+<div id="rotate-screen">
+  <div style="font-size:80px">📱🔄</div>
+  Turn your phone sideways to play
+</div>
+<script>
+(() => {
+  if (!matchMedia("(pointer: coarse)").matches) return; // phones and tablets only
+
+  // Full-screen start page, shown as soon as the site opens
+  const start = document.createElement("div");
+  start.style.cssText =
+    "position:fixed;inset:0;z-index:101;background:#0f172a;color:#fff;" +
+    "display:flex;flex-direction:column;align-items:center;justify-content:center;" +
+    "font-size:32px;font-weight:700;text-align:center;padding:24px";
+  start.innerHTML = '<div style="font-size:80px">📱🔄</div>TAP TO START';
+  document.body.appendChild(start);
+
+  async function goLandscape() {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      await screen.orientation.lock("landscape");
+    } catch {
+      // Not allowed here: the "turn your phone" screen covers it
+    }
+  }
+
+  start.addEventListener("click", () => {
+    goLandscape();
+    start.remove();
+  });
+  document.getElementById("rotate-screen").addEventListener("click", goLandscape);
+
+  // Pause the game while the phone is upright
+  setInterval(() => {
+    const hidden = (id) => document.getElementById(id).classList.contains("hidden");
+    if (matchMedia("(orientation: portrait)").matches &&
+        !hidden("hud") && hidden("pause-modal")) {
+      document.getElementById("hud-pause-btn").click();
+    }
+  }, 500);
+})();
+</script>
 </body>
 </html>
