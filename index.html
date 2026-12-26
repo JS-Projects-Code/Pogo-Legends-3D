@@ -4531,9 +4531,10 @@
     }
     f.target = new THREE.Vector3(data.x, data.y, data.z);
     f.mesh.rotation.y = data.r;
-    f.mesh.children[0].children[0].rotation.x = data.flip || 0;
+    if (data.flip > 0 && !(f.lastFlip > 0)) f.flipStart = performance.now();
+      f.lastFlip = data.flip;
     if (data.look) wearLook(f.mesh, data.look);
-    f.seen = Date.now();
+      f.seen = Date.now();
   }
 
   // Show and share how many players are in the room
@@ -4608,13 +4609,19 @@
     const data = { id: peer.id, x, y, z, r: me.rotation.y, flip };
     if (ticks++ % 8 === 0) data.look = readLook(me);
     links.forEach((l) => l.send(data));
-  }, 66);
+  }, 40);
 
   (function smooth() {
     requestAnimationFrame(smooth);
     for (const id in friends) {
       const f = friends[id];
       f.mesh.position.lerp(f.target, 0.25);
+      if (f.flipStart) {
+  const t = Math.min(1, (performance.now() - f.flipStart) / 450);
+  const eased = t * t * (3 - 2 * t);
+  f.mesh.children[0].children[0].rotation.x = t < 1 ? eased * Math.PI * 2 : 0;
+  if (t === 1) f.flipStart = 0;
+}
       if (Date.now() - f.seen > 5000) removeFriend(id);
     }
   })();
