@@ -4927,5 +4927,52 @@ function killPlayer(reason = "ZAPPED!") {
     }
   }
 </style>
+  <style>
+  #hp-side {
+    position: fixed !important;
+    right: 10px; top: 45%;
+    transform: translateY(-50%);
+    width: 46px !important;
+    padding: 8px 6px !important;
+    flex-direction: column;
+    gap: 6px !important;
+    font-size: 12px !important;
+    border-radius: 24px !important;
+    pointer-events: none;
+  }
+  #hp-side > div {
+    flex: none !important;
+    width: 16px;
+    height: min(200px, 30vh) !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  #hp-side #hp-fill {
+    width: 100% !important;
+  }
+  #hp-side #hp-text {
+    text-align: center;
+    line-height: 1.1;
+  }
+</style>
+
+<script>
+(() => {
+  const fill = document.getElementById("hp-fill");
+  if (!fill) return;
+
+  const bar = fill.parentElement.parentElement;
+  bar.id = "hp-side";
+  document.getElementById("hud").appendChild(bar);
+
+  // The game sets the width, so copy that value to the height
+  const sync = () => {
+    if (fill.style.height !== fill.style.width) fill.style.height = fill.style.width;
+  };
+  new MutationObserver(sync).observe(fill, { attributes: true, attributeFilter: ["style"] });
+  sync();
+})();
+</script>
 </body>
 </html>
