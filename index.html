@@ -4683,5 +4683,30 @@
   }, 500);
 })();
 </script>
+<style>
+  @media (max-width: 639px), (pointer: coarse) {
+    /* Two buttons per row */
+    div:has(> #play-btn),
+    div:has(> #title-levels-btn) {
+      display: flex !important;
+      flex-direction: row !important;
+      justify-content: center !important;
+      gap: 12px !important;
+      width: 100% !important;
+    }
+
+    /* Same size for all four */
+    #play-btn,
+    #title-shop-btn,
+    #title-levels-btn,
+    #title-levels-btn + button {
+      flex: none !important;
+      width: min(42vw, 170px) !important;
+      height: 56px !important;
+      padding: 0 !important;
+      font-size: 18px !important;
+    }
+  }
+</style>
 </body>
 </html>
