@@ -4740,7 +4740,7 @@
 
   // Move every option into the menu
   const online = [...bar.children].find((b) => b.textContent.includes("ONLINE"));
-  [$("hud-levels-btn"), $("hud-shop-btn"), online, $("hud-gfx-btn"), $("hud-sound-btn")]
+  [$("hud-levels-btn"), online, $("hud-gfx-btn"), $("hud-sound-btn")]
     .forEach((b) => b && list.appendChild(b));
   $("hud-gfx-btn").prepend("Graphics: ");
   $("hud-sound-btn").prepend("Sound ");
