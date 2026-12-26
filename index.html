@@ -549,7 +549,7 @@
   </div>
 
   <!-- ==================== GAME SCRIPT ==================== -->
-  <script>
+  <script type="text/plain" id="game-code">
     (() => {
       "use strict";
 
@@ -2761,8 +2761,55 @@
         if (gameStarted) triggerNitroDash();
       });
 
-      function killPlayer(reason = "ZAPPED!") {
-        if (player.invulnTimer > 0 || isDeadModalOpen) return;
+      const hpBar = document.createElement("div");
+hpBar.className = "w-full rblx-pill px-3 py-1 flex items-center gap-2 text-white text-xs font-bold";
+hpBar.innerHTML =
+  '<span>❤️</span><div class="flex-1 h-3 bg-slate-900 rounded-full overflow-hidden">' +
+  '<div id="hp-fill" class="h-full bg-emerald-500" style="width:100%"></div></div>' +
+  '<span id="hp-text">100 HP</span>';
+document.getElementById("hud-fireball-btn").parentElement.before(hpBar);
+hpBar.style.padding = "8px 14px";
+hpBar.style.fontSize = "18px";
+hpBar.style.width = "min(360px, 80vw)";
+hpBar.style.alignSelf = "center";
+hpBar.style.flexShrink = "0";
+hpBar.querySelector("#hp-fill").parentElement.style.height = "22px";
+hpBar.style.display = "flex";
+
+function setHp(value) {
+  player.hp = value;
+  const fill = document.getElementById("hp-fill");
+  fill.style.width = value + "%";
+  fill.style.background = value > 50 ? "#10b981" : value > 20 ? "#facc15" : "#ef4444";
+  document.getElementById("hp-text").textContent = value + " HP";
+}
+
+function killPlayer(reason = "ZAPPED!") {
+  if (player.invulnTimer > 0 || isDeadModalOpen) return;
+
+  const damage = {
+    "BOOM! MINE!": 100,
+    "SAWBLADED!": 80,
+    "LASER ZAPPED!": 50,
+    "SPIKED!": 20
+  }[reason];
+
+  if (damage) {
+    // Short safety time so one obstacle doesn't hit every frame
+    if (performance.now() < (player.safeUntil || 0)) return;
+    player.safeUntil = performance.now() + 1500;
+
+    const left = Math.max(0, (player.hp ?? 100) - damage);
+    setHp(left);
+    if (left > 0) {
+      playDash();
+      spawnBurst(player.pos, 0xff1e56, 10, 8);
+      showFloatingText(`-${damage} HP`,
+        player.pos.clone().add(new THREE.Vector3(0, 3.3, 0)), "#fb7185", "1.4rem");
+      return;
+    }
+  }
+  setHp(100); // full health after respawn or revive
         isDeadModalOpen = true;
         clearInputState();
         if (reason === "YOU FELL!" || player.pos.y < player.checkpoint.y - 24) {
@@ -4155,6 +4202,41 @@
     })();
   </script>
   <script>
+(() => {
+  let code = document.getElementById("game-code").textContent;
+  const change = (find, replace) => {
+    if (code.includes(find)) code = code.replace(find, replace);
+    else console.warn("Not changed:", find);
+  };
+
+  // Same tower for everyone
+  change("function buildObbyTower(levelNum = 1) {",
+    "function buildObbyTower(levelNum = 1) { levelNum = 1;");
+
+  // Moving platforms match on all devices
+  change("p.movePhase += dt * p.moveSpeed;",
+    "p.movePhase = (Date.now() / 1000) * p.moveSpeed;");
+  change("moveSpeed: (1.0 + Math.random() * 0.5) * speedMult,",
+    "moveSpeed: (1.0 + (s % 5) * 0.1) * speedMult,");
+
+  // Clear old saved positions once
+  change("const saveData = loadSave();",
+    `const saveData = loadSave();
+     if (!saveData.sameTower) {
+       saveData.savedPos = null;
+       saveData.savedCheckpoint = null;
+       saveData.savedStage = 1;
+       saveData.sameTower = true;
+       saveGame();
+     }`);
+
+  // Start the game
+  const game = document.createElement("script");
+  game.textContent = code;
+  document.body.appendChild(game);
+})();
+</script>
+  <script>
   (() => {
     if (document.getElementById("shop-notes")) return; // already added
 
@@ -4761,5 +4843,89 @@
   title.nextElementSibling.style.display = "none";
 })();
 </script>
+<style>
+  /* The whole bottom-centre group */
+  div:has(> div > #hud-fireball-btn) {
+    width: min(380px, 90vw) !important;
+    gap: 10px !important;
+  }
+
+  #hud-fireball-btn, #hud-shield-btn {
+    flex: 1;
+    padding: 10px !important;
+    font-size: 17px !important;
+  }
+
+  /* Frontflip and Power bars */
+  div:has(> div > #hud-nitro-bar),
+  div:has(> div > #hud-charge-bar) {
+    padding: 9px 16px !important;
+  }
+  div:has(> div > #hud-nitro-bar) span,
+  div:has(> div > #hud-charge-bar) span {
+    font-size: 16px !important;
+  }
+  div:has(> #hud-nitro-bar),
+  div:has(> #hud-charge-bar) {
+    height: 18px !important;
+  }
+
+  /* Smaller on phones */
+  @media (pointer: coarse) {
+    div:has(> div > #hud-fireball-btn) {
+      width: min(280px, 70vw) !important;
+      gap: 6px !important;
+    }
+    #hud-fireball-btn, #hud-shield-btn {
+      padding: 7px !important;
+      font-size: 13px !important;
+    }
+    div:has(> div > #hud-nitro-bar),
+    div:has(> div > #hud-charge-bar) {
+      padding: 5px 12px !important;
+    }
+    div:has(> div > #hud-nitro-bar) span,
+    div:has(> div > #hud-charge-bar) span {
+      font-size: 13px !important;
+    }
+  }
+</style>
+<style>
+  @media (pointer: coarse) {
+    #joystick-zone {
+      width: 150px !important;
+      height: 150px !important;
+    }
+    #joystick-knob {
+      width: 68px !important;
+      height: 68px !important;
+    }
+    #mobile-jump-btn {
+      width: 120px !important;
+      height: 120px !important;
+      font-size: 22px !important;
+    }
+    #mobile-nitro-btn {
+      width: 96px !important;
+      height: 96px !important;
+      font-size: 13px !important;
+    }
+  }
+
+  /* Landscape: bars sit low, between the joystick and buttons */
+  @media (pointer: coarse) and (orientation: landscape) {
+    div:has(> div > #hud-fireball-btn) {
+      bottom: 8px !important;
+      width: min(260px, 32vw) !important;
+    }
+  }
+
+  /* Portrait: bars sit above the buttons */
+  @media (pointer: coarse) and (orientation: portrait) {
+    div:has(> div > #hud-fireball-btn) {
+      bottom: 185px !important;
+    }
+  }
+</style>
 </body>
 </html>
