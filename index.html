@@ -4531,6 +4531,7 @@
     }
     f.target = new THREE.Vector3(data.x, data.y, data.z);
     f.mesh.rotation.y = data.r;
+    f.mesh.children[0].children[0].rotation.x = data.flip || 0;
     if (data.look) wearLook(f.mesh, data.look);
     f.seen = Date.now();
   }
@@ -4603,7 +4604,8 @@
     const me = findMe();
     if (!me || !links.length) return;
     const { x, y, z } = me.position;
-    const data = { id: peer.id, x, y, z, r: me.rotation.y };
+    const flip = me.children[0].children[0].rotation.x;
+    const data = { id: peer.id, x, y, z, r: me.rotation.y, flip };
     if (ticks++ % 8 === 0) data.look = readLook(me);
     links.forEach((l) => l.send(data));
   }, 66);
