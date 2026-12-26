@@ -4892,73 +4892,43 @@ function killPlayer(reason = "ZAPPED!") {
 </style>
 <style>
   @media (pointer: coarse) {
-    #joystick-zone {
-      width: 150px !important;
-      height: 150px !important;
+    #hp-side {
+      position: fixed !important;
+      right: 10px; top: 45%;
+      transform: translateY(-50%);
+      width: 46px !important;
+      padding: 8px 6px !important;
+      flex-direction: column;
+      gap: 6px !important;
+      font-size: 12px !important;
+      border-radius: 24px !important;
+      pointer-events: none;
     }
-    #joystick-knob {
-      width: 68px !important;
-      height: 68px !important;
+    #hp-side > div {
+      flex: none !important;
+      width: 16px;
+      height: min(200px, 30vh) !important;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
     }
-    #mobile-jump-btn {
-      width: 120px !important;
-      height: 120px !important;
-      font-size: 22px !important;
-    }
-    #mobile-nitro-btn {
-      width: 96px !important;
-      height: 96px !important;
-      font-size: 13px !important;
-    }
-  }
+    #hp-side #hp-fill { width: 100% !important; }
+    #hp-side #hp-text { text-align: center; line-height: 1.1; }
 
-  /* Landscape: bars sit low, between the joystick and buttons */
-  @media (pointer: coarse) and (orientation: landscape) {
-    div:has(> div > #hud-fireball-btn) {
-      bottom: 8px !important;
-      width: min(260px, 32vw) !important;
+    /* Fire Ball and Shield on one line */
+    #hud-fireball-btn, #hud-shield-btn {
+      white-space: nowrap !important;
+      flex: 1 0 auto !important;
+      gap: 4px !important;
+      padding: 7px 8px !important;
+      font-size: 12px !important;
     }
-  }
-
-  /* Portrait: bars sit above the buttons */
-  @media (pointer: coarse) and (orientation: portrait) {
-    div:has(> div > #hud-fireball-btn) {
-      bottom: 185px !important;
-    }
-  }
-</style>
-  <style>
-  #hp-side {
-    position: fixed !important;
-    right: 10px; top: 45%;
-    transform: translateY(-50%);
-    width: 46px !important;
-    padding: 8px 6px !important;
-    flex-direction: column;
-    gap: 6px !important;
-    font-size: 12px !important;
-    border-radius: 24px !important;
-    pointer-events: none;
-  }
-  #hp-side > div {
-    flex: none !important;
-    width: 16px;
-    height: min(200px, 30vh) !important;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-  }
-  #hp-side #hp-fill {
-    width: 100% !important;
-  }
-  #hp-side #hp-text {
-    text-align: center;
-    line-height: 1.1;
   }
 </style>
 
 <script>
 (() => {
+  if (!matchMedia("(pointer: coarse)").matches) return; // phones only
   const fill = document.getElementById("hp-fill");
   if (!fill) return;
 
