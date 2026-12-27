@@ -14,6 +14,8 @@
   <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
   <!-- Three.js r128 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://poki.com"></script>
+
 
   <style>
     * {
@@ -600,9 +602,9 @@
       ];
 
       const MAGIC_ITEMS = [
-        { id: "fireball", name: "Fire Ball", icon: "🔥", noteCost: 10, desc: "Launches a blazing fireball forward (Press F). Damages bosses!" },
-        { id: "shield",   name: "Shield",    icon: "🛡", noteCost: 5,  desc: "Grants a 10s protective shield against hazards (Press E)." },
-      ];
+  { id: "fireball", name: "Fire Ball", icon: "🔥", noteCost: 2, desc: "Launches a blazing fireball forward (Press F). Damages bosses!" },
+  { id: "shield",   name: "Shield",    icon: "🛡", noteCost: 1,  desc: "Grants a 10s protective shield against hazards (Press E)." },
+];
 
       const defaultState = {
         level: 1,
@@ -4943,6 +4945,278 @@ function killPlayer(reason = "ZAPPED!") {
   new MutationObserver(sync).observe(fill, { attributes: true, attributeFilter: ["style"] });
   sync();
 })();
+</script<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  if (!window.Peer) {
+    const lib = document.createElement("script");
+    lib.src = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+    document.head.appendChild(lib);
+  }
+
+  let scene = null;
+  const proto = THREE.Object3D.prototype;
+  const oldUpdate = proto.updateMatrixWorld;
+  proto.updateMatrixWorld = function (force) {
+    if (this.isScene) {
+      scene = this;
+      proto.updateMatrixWorld = oldUpdate;
+    }
+    oldUpdate.call(this, force);
+  };
+
+  const PREFIX = "pogolegends-";
+  const MAX_PLAYERS = 10;
+  let peer = null, isHost = false, links = [], timer = null, ticks = 0;
+  const friends = {};
+
+  // Buttons
+  const levels = $("title-levels-btn");
+  const row = document.createElement("div");
+  row.className = "flex justify-center gap-3 sm:gap-5 w-full";
+  levels.before(row);
+  const bigBtn = document.createElement("button");
+  bigBtn.id = "mp-title-btn";
+  bigBtn.className = "rblx-btn btn-blue text-xl sm:text-3xl flex-1 sm:flex-none sm:w-64 h-16 sm:h-20 rounded-2xl";
+  bigBtn.textContent = "👥 ONLINE";
+  levels.classList.add("flex-1", "sm:flex-none");
+  row.append(levels, bigBtn);
+  const hudBtn = document.createElement("button");
+  hudBtn.className = "rblx-btn btn-blue px-3 py-2 text-sm sm:text-base";
+  hudBtn.textContent = "👥 ONLINE";
+  $("hud-levels-btn").after(hudBtn);
+
+  const menu = document.createElement("div");
+  menu.className = "fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70";
+  menu.innerHTML = `
+    <div class="rblx-panel w-full max-w-sm p-5 flex flex-col gap-3 text-center text-white" style="max-height:95vh;overflow-y:auto">
+      <h2 class="text-3xl font-bold">👥 PLAY ONLINE</h2>
+      <div id="mp-status" class="text-lg text-yellow-300 font-bold">Play with up to 10 players!</div>
+      <div id="mp-code" class="text-6xl font-bold tracking-widest hidden"></div>
+      <button id="mp-create" class="rblx-btn btn-green py-4 text-2xl">CREATE ROOM</button>
+      <input id="mp-input" inputmode="numeric" maxlength="4" placeholder="Friend's code"
+        class="w-full rounded-xl py-3 text-3xl text-center text-slate-900">
+      <button id="mp-join" class="rblx-btn btn-gold py-4 text-2xl">JOIN FRIEND</button>
+      <button id="mp-leave" class="rblx-btn btn-red py-3 text-xl hidden">LEAVE ROOM</button>
+      <button id="mp-close" class="rblx-btn btn-slate py-3 text-xl">CLOSE</button>
+    </div>`;
+  document.body.appendChild(menu);
+
+  const show = (open) => {
+    menu.classList.toggle("hidden", !open);
+    menu.classList.toggle("flex", open);
+  };
+  bigBtn.onclick = hudBtn.onclick = () => show(true);
+  $("mp-close").onclick = () => show(false);
+  const status = (text) => { $("mp-status").textContent = text; };
+
+  function inRoom(yes) {
+    ["mp-create", "mp-input", "mp-join"].forEach((id) => $(id).classList.toggle("hidden", yes));
+    $("mp-leave").classList.t
+    <script>
+(() => {
+  const canvas = document.getElementById("game-canvas");
+  const LOCK = 110, UNLOCK = 220; // bigger = sticks more easily and longer
+  let scene = null, camera = null, locked = null;
+  let x = innerWidth / 2, y = innerHeight / 2;
+
+  const objProto = THREE.Object3D.prototype;
+  const oldMatrix = objProto.updateMatrixWorld;
+  objProto.updateMatrixWorld = function (force) {
+    if (this.isScene) {
+      scene = this;
+      objProto.updateMatrixWorld = oldMatrix;
+    }
+    oldMatrix.call(this, force);
+  };
+  const camProto = THREE.PerspectiveCamera.prototype;
+  const oldProjection = camProto.updateProjectionMatrix;
+  camProto.updateProjectionMatrix = function () {
+    camera = this;
+    oldProjection.call(this);
+  };
+  window.dispatchEvent(new Event("resize"));
+  camProto.updateProjectionMatrix = oldProjection;
+
+  const track = (e) => {
+    const point = e.touches ? e.touches[0] : e;
+    if (e.isTrusted) { x = point.clientX; y = point.clientY; }
+  };
+  ["pointermove", "pointerdown", "touchstart"].forEach((t) =>
+    window.addEventListener(t, track, true));
+
+  // The fireball cursor made by the aiming code
+  const cursor = () => [...document.body.children].find((d) =>
+    d.style.zIndex === "45" && d.style.pointerEvents === "none");
+
+  function onScreen(player) {
+    const v = player.position.clone();
+    v.y += 2;
+    v.project(camera);
+    if (v.z > 1) return null;
+    return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+  }
+  const distance = (player) => {
+    const p = onScreen(player);
+    return p ? Math.hypot(p.x - x, p.y - y) : Infinity;
+  };
+
+  function updateLock() {
+    if (locked && (!locked.parent || distance(locked) > UNLOCK)) locked = null;
+    if (!locked) {
+      locked = scene.children.find((o) => o.userData.friend && distance(o) < LOCK) || null;
+    }
+  }
+
+  function showHit(target) {
+    const p = onScreen(target);
+    if (!p) return;
+    const text = document.createElement("div");
+    text.className = "floating-popup";
+    text.textContent = "HIT!";
+    text.style.cssText = `left:${p.x}px;top:${p.y}px;color:#fb7185;font-size:28px`;
+    document.body.appendChild(text);
+    setTimeout(() => text.remove(), 950);
+  }
+
+  // Make a new fireball fly into the locked player
+  function chase(ball) {
+    ball.userData.seen = true;
+    updateLock();
+    const target = locked;
+    if (!target) return;
+    const pos = ball.position.clone();
+    const original = ball.updateMatrixWorld;
+    let last = performance.now(), done = false;
+    ball.updateMatrixWorld = function (force) {
+      const now = performance.now();
+      const step = 60 * Math.min((now - last) / 1000, 0.05);
+      last = now;
+      if (this.position.y > -9000 && target.parent) {
+        const aim = target.position.clone();
+        aim.y += 2;
+        const gap = aim.sub(pos);
+        if (!done && gap.length() < 2.5) { done = true; showHit(target); }
+        pos.add(gap.setLength(Math.min(step, gap.length())));
+        this.position.copy(pos);
+      }
+      original.call(this, force);
+    };
+  }
+
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (!scene || !camera) return;
+    const aiming = canvas.style.cursor === "none";
+    if (aiming) updateLock();
+    else locked = null;
+
+    for (const o of scene.children) {
+      if (o.isGroup && !o.userData.seen &&
+          o.children[0]?.geometry?.parameters?.radius === 0.82) chase(o);
+    }
+
+    const c = cursor();
+    if (!c || !aiming) return;
+    const p = locked && onScreen(locked);
+    c.style.left = (p ? p.x : x) + "px";
+    c.style.top = (p ? p.y : y) + "px";
+    c.style.borderColor = p ? "#ef4444" : "#fb923c";
+    c.style.width = c.style.height = p ? "60px" : "34px";
+  })();
+})();
 </script>
+<script>
+(function () {
+  // 1. Remove the custom "SPONSORED AD PREVIEW" modal from the DOM so it never blocks Poki's wrapper
+  function removeFakeAdModal() {
+    document.querySelectorAll("div, section, dialog").forEach((el) => {
+      if (
+        el.textContent &&
+        el.textContent.includes("SPONSORED AD PREVIEW") &&
+        el.children.length < 15
+      ) {
+        el.remove();
+      }
+    });
+  }
+
+  // 2. Initialize Poki SDK cleanly
+  let pokiReady = false;
+  if (window.PokiSDK) {
+    PokiSDK.init()
+      .then(() => {
+        pokiReady = true;
+        PokiSDK.gameLoadingFinished();
+      })
+      .catch(() => {
+        // Fallback when hosted outside Poki (e.g., GitHub Pages) or adblocked
+        pokiReady = false;
+      });
+  }
+
+  // 3. Helper to run real Poki rewarded ads safely
+  function playPokiRewarded(onSuccess) {
+    if (!window.PokiSDK || !pokiReady) {
+      alert("Rewarded ads are only available when playing on Poki.");
+      return;
+    }
+
+    PokiSDK.rewardedBreak().then((success) => {
+      if (success && typeof onSuccess === "function") {
+        onSuccess();
+      }
+    });
+  }
+
+  // 4. Intercept clicks on your Ad buttons ("REVIVE HERE (AD)" & "FREE +500 COINS")
+  // Using capture phase (true) ensures this runs BEFORE your old fake-ad click listener
+  document.addEventListener(
+    "click",
+    function (e) {
+      const btn = e.target.closest("button, [role='button'], div");
+      if (!btn) return;
+
+      const label = (btn.innerText || "").toUpperCase();
+
+      // Match "REVIVE HERE (AD)" button
+      if (label.includes("REVIVE HERE")) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+
+        playPokiRewarded(() => {
+          // Click your existing claim/revive handler if it exists, or trigger custom event
+          const claimBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+            (b.innerText || "").toUpperCase().includes("CLAIM REWARD")
+          );
+          if (claimBtn) claimBtn.click();
+          window.dispatchEvent(new CustomEvent("poki:reviveSuccess"));
+          if (window.PokiSDK && pokiReady) PokiSDK.gameplayStart();
+        });
+      }
+
+      // Match "FREE +500 COINS" button
+      if (label.includes("FREE +500 COINS")) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+
+        playPokiRewarded(() => {
+          const claimBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+            (b.innerText || "").toUpperCase().includes("CLAIM REWARD")
+          );
+          if (claimBtn) claimBtn.click();
+          window.dispatchEvent(new CustomEvent("poki:coinsSuccess"));
+        });
+      }
+    },
+    true
+  );
+
+  // Run cleanup on load
+  window.addEventListener("DOMContentLoaded", removeFakeAdModal);
+  removeFakeAdModal();
+})();
+</script>
+
 </body>
 </html>
