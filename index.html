@@ -5128,20 +5128,21 @@ function killPlayer(reason = "ZAPPED!") {
 </script>
 <script>
 (function () {
-  // 1. Remove the custom "SPONSORED AD PREVIEW" modal from the DOM so it never blocks Poki's wrapper
-  function removeFakeAdModal() {
+  // 1. Hide the fake ad modal visually (keep it in DOM so CLAIM REWARD button still works in background)
+  function hideFakeAdModal() {
     document.querySelectorAll("div, section, dialog").forEach((el) => {
       if (
         el.textContent &&
         el.textContent.includes("SPONSORED AD PREVIEW") &&
         el.children.length < 15
       ) {
-        el.remove();
+        el.style.display = "none";
+        el.style.visibility = "hidden";
       }
     });
   }
 
-  // 2. Initialize Poki SDK cleanly
+  // 2. Initialize Poki SDK
   let pokiReady = false;
   if (window.PokiSDK) {
     PokiSDK.init()
@@ -5150,27 +5151,29 @@ function killPlayer(reason = "ZAPPED!") {
         PokiSDK.gameLoadingFinished();
       })
       .catch(() => {
-        // Fallback when hosted outside Poki (e.g., GitHub Pages) or adblocked
         pokiReady = false;
       });
   }
 
-  // 3. Helper to run real Poki rewarded ads safely
-  function playPokiRewarded(onSuccess) {
+  // 3. Run real Poki rewarded break and trigger your existing reward button
+  function runPokiReward(isRevive) {
     if (!window.PokiSDK || !pokiReady) {
       alert("Rewarded ads are only available when playing on Poki.");
       return;
     }
 
     PokiSDK.rewardedBreak().then((success) => {
-      if (success && typeof onSuccess === "function") {
-        onSuccess();
+      if (success) {
+        const claimBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+          (b.innerText || "").toUpperCase().includes("CLAIM REWARD")
+        );
+        if (claimBtn) claimBtn.click();
+        if (isRevive) PokiSDK.gameplayStart();
       }
     });
   }
 
-  // 4. Intercept clicks on your Ad buttons ("REVIVE HERE (AD)" & "FREE +500 COINS")
-  // Using capture phase (true) ensures this runs BEFORE your old fake-ad click listener
+  // 4. Intercept clicks on "REVIVE HERE (AD)" and "FREE +500 COINS"
   document.addEventListener(
     "click",
     function (e) {
@@ -5179,44 +5182,22 @@ function killPlayer(reason = "ZAPPED!") {
 
       const label = (btn.innerText || "").toUpperCase();
 
-      // Match "REVIVE HERE (AD)" button
       if (label.includes("REVIVE HERE")) {
         e.stopImmediatePropagation();
         e.preventDefault();
-
-        playPokiRewarded(() => {
-          // Click your existing claim/revive handler if it exists, or trigger custom event
-          const claimBtn = Array.from(document.querySelectorAll("button")).find((b) =>
-            (b.innerText || "").toUpperCase().includes("CLAIM REWARD")
-          );
-          if (claimBtn) claimBtn.click();
-          window.dispatchEvent(new CustomEvent("poki:reviveSuccess"));
-          if (window.PokiSDK && pokiReady) PokiSDK.gameplayStart();
-        });
-      }
-
-      // Match "FREE +500 COINS" button
-      if (label.includes("FREE +500 COINS")) {
+        runPokiReward(true);
+      } else if (label.includes("FREE +500 COINS")) {
         e.stopImmediatePropagation();
         e.preventDefault();
-
-        playPokiRewarded(() => {
-          const claimBtn = Array.from(document.querySelectorAll("button")).find((b) =>
-            (b.innerText || "").toUpperCase().includes("CLAIM REWARD")
-          );
-          if (claimBtn) claimBtn.click();
-          window.dispatchEvent(new CustomEvent("poki:coinsSuccess"));
-        });
+        runPokiReward(false);
       }
     },
     true
   );
 
-  // Run cleanup on load
-  window.addEventListener("DOMContentLoaded", removeFakeAdModal);
-  removeFakeAdModal();
+  window.addEventListener("DOMContentLoaded", hideFakeAdModal);
+  hideFakeAdModal();
 })();
 </script>
-
 </body>
 </html>
